@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PeerScript — Sign In</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink:          #1a1714;
+      --ink-muted:    #5c544e;
+      --ink-faint:    #a09890;
+      --paper:        #f5f0e8;
+      --paper-warm:   #ede8dd;
+      --cream:        #faf7f2;
+      --accent:       #c4603a;
+      --accent-light: #f0c4b4;
+      --accent-pale:  #fdf0eb;
+      --teal:         #2e6e6a;
+      --teal-light:   #a8d5d2;
+      --teal-pale:    #eaf4f3;
+      --ai:           #6c4fbb;
+      --ai-pale:      #f3f0fb;
+      --rule:         #d4ccc0;
+      --shadow-soft:  0 2px 12px rgba(26,23,20,0.08);
+      --shadow-lift:  0 8px 32px rgba(26,23,20,0.14);
+      --r: 6px;
+    }
+
+    html { font-size: 15px; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--ink);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: var(--ink);
+      color: var(--paper);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      height: 56px;
+      border-bottom: 2px solid var(--accent);
+      flex-shrink: 0;
+    }
+    .logo {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .logo span { color: var(--accent); font-style: italic; }
+    .header-tagline {
+      font-size: 0.72rem;
+      color: var(--ink-faint);
+      font-family: 'DM Mono', monospace;
+      letter-spacing: 0.06em;
+    }
+
+    /* ── MAIN LAYOUT ── */
+    .auth-shell {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* Left panel — decorative brand panel */
+    .brand-panel {
+      width: 420px;
+      min-width: 420px;
+      background: var(--ink);
+      color: var(--paper);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 60px 48px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Decorative texture lines behind brand panel */
+    .brand-panel::before {
+      content: '';
+      position: absolute;
+      top: -80px; right: -80px;
+      width: 380px; height: 380px;
+      border: 1px solid rgba(196,96,58,0.18);
+      border-radius: 50%;
+    }
+    .brand-panel::after {
+      content: '';
+      position: absolute;
+      bottom: -120px; left: -60px;
+      width: 320px; height: 320px;
+      border: 1px solid rgba(46,110,106,0.2);
+      border-radius: 50%;
+    }
+
+    .brand-eyebrow {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.68rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 14px;
+    }
+    .brand-headline {
+      font-family: 'Playfair Display', serif;
+      font-size: 2.4rem;
+      line-height: 1.2;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+    .brand-headline em {
+      color: var(--accent);
+      font-style: italic;
+    }
+    .brand-sub {
+      font-size: 0.9rem;
+      color: var(--ink-faint);
+      line-height: 1.7;
+      margin-bottom: 40px;
+    }
+
+    /* Feature pill list */
+    .feature-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+      z-index: 1;
+    }
+    .feature-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.83rem;
+      color: rgba(245,240,232,0.75);
+    }
+    .feature-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+    .feature-dot.teal { background: var(--teal-light); }
+    .feature-dot.ai   { background: #c9bfed; }
+
+    /* Decorative quote at bottom of brand panel */
+    .brand-quote {
+      position: absolute;
+      bottom: 40px; left: 48px; right: 48px;
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      font-size: 0.85rem;
+      color: rgba(245,240,232,0.28);
+      line-height: 1.6;
+      border-top: 1px solid rgba(255,255,255,0.07);
+      padding-top: 18px;
+      z-index: 1;
+    }
+
+    /* ── AUTH CARD PANEL ── */
+    .auth-panel {
+      flex: 1;
+      background: var(--paper);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 32px;
+      overflow-y: auto;
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 400px;
+    }
+
+    /* Tab switcher: Sign In / Create Account */
+    .auth-tabs {
+      display: flex;
+      background: var(--paper-warm);
+      border: 1px solid var(--rule);
+      border-radius: var(--r);
+      padding: 3px;
+      margin-bottom: 28px;
+    }
+    .auth-tab {
+      flex: 1;
+      padding: 9px;
+      border: none;
+      background: transparent;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--ink-muted);
+      transition: all 0.18s;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .auth-tab.active {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    /* Role selector (shown only on Sign Up) */
+    .role-selector {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .role-option {
+      flex: 1;
+      border: 1px solid var(--rule);
+      border-radius: var(--r);
+      padding: 10px 8px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.18s;
+      background: var(--cream);
+    }
+    .role-option:hover { border-color: var(--ink-muted); }
+    .role-option.selected {
+      border-color: var(--teal);
+      background: var(--teal-pale);
+    }
+    .role-option input { display: none; }
+    .role-icon { font-size: 1.3rem; display: block; margin-bottom: 4px; }
+    .role-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      font-family: 'DM Mono', monospace;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .role-option.selected .role-label { color: var(--teal); }
+
+    /* Form fields */
+    .form-group { margin-bottom: 16px; }
+    .form-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-family: 'DM Mono', monospace;
+    }
+    .form-input {
+      width: 100%;
+      border: 1px solid var(--rule);
+      border-radius: var(--r);
+      padding: 10px 14px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      background: var(--cream);
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .form-input:focus { border-color: var(--teal); }
+    .form-input::placeholder { color: var(--ink-faint); }
+
+    /* Inline validation error */
+    .field-error {
+      font-size: 0.75rem;
+      color: var(--accent);
+      margin-top: 4px;
+      display: none;
+    }
+    .field-error.visible { display: block; }
+
+    /* Auth error banner */
+    .auth-error {
+      background: var(--accent-pale);
+      border: 1px solid var(--accent-light);
+      border-radius: var(--r);
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      color: var(--accent);
+      margin-bottom: 16px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+    .auth-error.visible { display: flex; }
+
+    /* Auth success banner */
+    .auth-success {
+      background: var(--teal-pale);
+      border: 1px solid var(--teal-light);
+      border-radius: var(--r);
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      color: var(--teal);
+      margin-bottom: 16px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+    .auth-success.visible { display: flex; }
+
+    /* Remember me row */
+    .form-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+      cursor: pointer;
+    }
+    .checkbox-label input[type="checkbox"] {
+      accent-color: var(--teal);
+      width: 14px; height: 14px;
+    }
+    .forgot-link {
+      font-size: 0.82rem;
+      color: var(--accent);
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .forgot-link:hover { text-decoration: underline; }
+
+    /* Submit button */
+    .btn-auth {
+      width: 100%;
+      background: var(--ink);
+      color: var(--paper);
+      border: none;
+      padding: 12px;
+      border-radius: var(--r);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.18s;
+      font-family: 'DM Sans', sans-serif;
+      position: relative;
+    }
+    .btn-auth:hover { background: #2c2926; }
+    .btn-auth:disabled { opacity: 0.65; cursor: not-allowed; }
+
+    .btn-auth .spinner {
+      display: none;
+      width: 14px; height: 14px;
+      border: 2px solid rgba(245,240,232,0.3);
+      border-top-color: var(--paper);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+    @keyframes spin { to { transform: translateY(-50%) rotate(360deg); } }
+    .btn-auth.loading .spinner { display: block; }
+
+    /* Divider */
+    .or-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 18px 0;
+      color: var(--ink-faint);
+      font-size: 0.75rem;
+      font-family: 'DM Mono', monospace;
+    }
+    .or-divider::before, .or-divider::after {
+      content: '';
+      flex: 1;
+      border-top: 1px solid var(--rule);
+    }
+
+    /* Demo quick-login button */
+    .btn-demo {
+      width: 100%;
+      background: var(--ai-pale);
+      color: var(--ai);
+      border: 1px solid #c9bfed;
+      padding: 10px;
+      border-radius: var(--r);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .btn-demo:hover { background: #ece8f7; border-color: var(--ai); }
+
+    /* Bottom link */
+    .auth-switch {
+      text-align: center;
+      margin-top: 24px;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+    .auth-switch a {
+      color: var(--accent);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .auth-switch a:hover { text-decoration: underline; }
+
+    /* Password strength meter */
+    .strength-meter {
+      margin-top: 6px;
+      display: none;
+    }
+    .strength-meter.visible { display: block; }
+    .strength-bar {
+      height: 3px;
+      border-radius: 2px;
+      background: var(--rule);
+      overflow: hidden;
+      margin-bottom: 4px;
+    }
+    .strength-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 0.3s, background 0.3s;
+      width: 0%;
+    }
+    .strength-label {
+      font-size: 0.72rem;
+      font-family: 'DM Mono', monospace;
+    }
+
+    /* Form sections (hidden/shown) */
+    .form-section { display: none; }
+    .form-section.active { display: block; }
+
+    /* Greeting text above form */
+    .auth-greeting {
+      margin-bottom: 22px;
+    }
+    .auth-greeting h2 {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 5px;
+    }
+    .auth-greeting p {
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+      line-height: 1.5;
+    }
+
+    /* Password visibility toggle */
+    .input-wrapper {
+      position: relative;
+    }
+    .toggle-pw {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--ink-faint);
+      font-size: 0.78rem;
+      font-family: 'DM Mono', monospace;
+      padding: 0;
+      transition: color 0.15s;
+    }
+    .toggle-pw:hover { color: var(--ink-muted); }
+    .form-input.has-toggle { padding-right: 52px; }
+
+    /* Footer note */
+    .auth-footer-note {
+      text-align: center;
+      margin-top: 28px;
+      font-size: 0.72rem;
+      color: var(--ink-faint);
+      font-family: 'DM Mono', monospace;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">Peer<span>Script</span></div>
+    <div class="header-tagline">Collaborative Review Platform</div>
+  </header>
+
+  <div class="auth-shell">
+
+    <!-- Left brand panel -->
+    <div class="brand-panel">
+      <div style="position:relative;z-index:1">
+        <div class="brand-eyebrow">Academic Writing Platform</div>
+        <h1 class="brand-headline">Where ideas <em>get sharper</em></h1>
+        <p class="brand-sub">
+          Upload essays and research papers, collect structured peer feedback, track revisions, and get instant AI-powered reviews — all in one place.
+        </p>
+        <div class="feature-list">
+          <div class="feature-item">
+            <div class="feature-dot"></div>
+            Inline paragraph-level commenting
+          </div>
+          <div class="feature-item">
+            <div class="feature-dot teal"></div>
+            Version history with full revision tracking
+          </div>
+          <div class="feature-item">
+            <div class="feature-dot ai"></div>
+            AI peer review powered by Claude
+          </div>
+          <div class="feature-item">
+            <div class="feature-dot"></div>
+            Mentor, peer, and student roles
+          </div>
+          <div class="feature-item">
+            <div class="feature-dot teal"></div>
+            Auto-saved across sessions
+          </div>
+        </div>
+      </div>
+      <div class="brand-quote">
+        "The first draft is just you telling yourself the story."<br>— Terry Pratchett
+      </div>
+    </div>
+
+    <!-- Right auth panel -->
+    <div class="auth-panel">
+      <div class="auth-card">
+
+        <!-- Tab switcher -->
+        <div class="auth-tabs">
+          <button class="auth-tab active" id="tabSignIn" onclick="switchTab('signin')">Sign In</button>
+          <button class="auth-tab"        id="tabSignUp" onclick="switchTab('signup')">Create Account</button>
+        </div>
+
+        <!-- Error / success banners -->
+        <div class="auth-error"   id="authError">⚠ <span id="authErrorMsg"></span></div>
+        <div class="auth-success" id="authSuccess">✓ <span id="authSuccessMsg"></span></div>
+
+        <!-- ── SIGN IN FORM ── -->
+        <div class="form-section active" id="sectionSignin">
+          <div class="auth-greeting">
+            <h2>Welcome back</h2>
+            <p>Sign in to continue reviewing and revising.</p>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Email</label>
+            <input class="form-input" id="siEmail" type="email"
+                   placeholder="you@university.edu"
+                   oninput="clearErrors()" />
+            <div class="field-error" id="siEmailErr">Please enter a valid email.</div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <div class="input-wrapper">
+              <input class="form-input has-toggle" id="siPassword" type="password"
+                     placeholder="••••••••"
+                     oninput="clearErrors()"
+                     onkeydown="if(event.key==='Enter') handleSignIn()" />
+              <button class="toggle-pw" onclick="togglePw('siPassword', this)">show</button>
+            </div>
+            <div class="field-error" id="siPasswordErr">Password is required.</div>
+          </div>
+
+          <div class="form-row">
+            <label class="checkbox-label">
+              <input type="checkbox" id="rememberMe" checked />
+              Remember me
+            </label>
+            <span class="forgot-link" onclick="handleForgot()">Forgot password?</span>
+          </div>
+
+          <button class="btn-auth" id="btnSignIn" onclick="handleSignIn()">
+            Sign In
+            <div class="spinner"></div>
+          </button>
+
+          <div class="or-divider">or</div>
+
+          <button class="btn-demo" onclick="handleDemoLogin()">
+            ✦ Continue as Demo Student (Aria Singh)
+          </button>
+        </div>
+
+        <!-- ── SIGN UP FORM ── -->
+        <div class="form-section" id="sectionSignup">
+          <div class="auth-greeting">
+            <h2>Create your account</h2>
+            <p>Join PeerScript and start sharing your academic writing.</p>
+          </div>
+
+          <!-- Role selector -->
+          <div class="form-group">
+            <label class="form-label">I am a</label>
+            <div class="role-selector">
+              <label class="role-option selected" id="roleStudent">
+                <input type="radio" name="role" value="student" checked onchange="selectRole(this.parentElement)" />
+                <span class="role-icon">🎓</span>
+                <span class="role-label">Student</span>
+              </label>
+              <label class="role-option" id="rolePeer">
+                <input type="radio" name="role" value="peer" onchange="selectRole(this.parentElement)" />
+                <span class="role-icon">🤝</span>
+                <span class="role-label">Peer</span>
+              </label>
+              <label class="role-option" id="roleMentor">
+                <input type="radio" name="role" value="mentor" onchange="selectRole(this.parentElement)" />
+                <span class="role-icon">🏫</span>
+                <span class="role-label">Mentor</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <input class="form-input" id="suName" type="text"
+                   placeholder="Your full name"
+                   oninput="clearErrors()" />
+            <div class="field-error" id="suNameErr">Name is required.</div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Email</label>
+            <input class="form-input" id="suEmail" type="email"
+                   placeholder="you@university.edu"
+                   oninput="clearErrors()" />
+            <div class="field-error" id="suEmailErr">Please enter a valid email.</div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Institution (optional)</label>
+            <input class="form-input" id="suInstitution" type="text"
+                   placeholder="University / school name" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <div class="input-wrapper">
+              <input class="form-input has-toggle" id="suPassword" type="password"
+                     placeholder="Minimum 8 characters"
+                     oninput="checkStrength(this.value); clearErrors()" />
+              <button class="toggle-pw" onclick="togglePw('suPassword', this)">show</button>
+            </div>
+            <div class="strength-meter" id="strengthMeter">
+              <div class="strength-bar">
+                <div class="strength-fill" id="strengthFill"></div>
+              </div>
+              <span class="strength-label" id="strengthLabel" style="color:var(--ink-faint)"></span>
+            </div>
+            <div class="field-error" id="suPasswordErr">Password must be at least 8 characters.</div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Confirm Password</label>
+            <div class="input-wrapper">
+              <input class="form-input has-toggle" id="suConfirm" type="password"
+                     placeholder="Repeat password"
+                     oninput="clearErrors()"
+                     onkeydown="if(event.key==='Enter') handleSignUp()" />
+              <button class="toggle-pw" onclick="togglePw('suConfirm', this)">show</button>
+            </div>
+            <div class="field-error" id="suConfirmErr">Passwords do not match.</div>
+          </div>
+
+          <button class="btn-auth" id="btnSignUp" onclick="handleSignUp()">
+            Create Account
+            <div class="spinner"></div>
+          </button>
+        </div>
+
+        <!-- Bottom switch link -->
+        <div class="auth-switch" id="authSwitch">
+          Don't have an account? <a onclick="switchTab('signup')">Create one free</a>
+        </div>
+
+        <div class="auth-footer-note">
+          By continuing you agree to PeerScript's Terms of Service.<br>
+          Your data stays in your browser — no external server.
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end .auth-shell -->
+
+  <script>
+    /* ── STORAGE KEYS ── */
+    const USERS_KEY   = 'peerscript_users_v1';
+    const SESSION_KEY = 'peerscript_session_v1';
+
+    /* ── TAB SWITCHING ── */
+    function switchTab(tab) {
+      const isSignIn = tab === 'signin';
+      document.getElementById('tabSignIn').classList.toggle('active',  isSignIn);
+      document.getElementById('tabSignUp').classList.toggle('active', !isSignIn);
+      document.getElementById('sectionSignin').classList.toggle('active',  isSignIn);
+      document.getElementById('sectionSignup').classList.toggle('active', !isSignIn);
+      document.getElementById('authSwitch').innerHTML = isSignIn
+        ? 'Don\'t have an account? <a onclick="switchTab(\'signup\')">Create one free</a>'
+        : 'Already have an account? <a onclick="switchTab(\'signin\')">Sign in</a>';
+      clearErrors();
+    }
+
+    /* ── SHOW / HIDE ERRORS ── */
+    function showError(msg) {
+      document.getElementById('authErrorMsg').textContent = msg;
+      document.getElementById('authError').classList.add('visible');
+      document.getElementById('authSuccess').classList.remove('visible');
+    }
+    function showSuccess(msg) {
+      document.getElementById('authSuccessMsg').textContent = msg;
+      document.getElementById('authSuccess').classList.add('visible');
+      document.getElementById('authError').classList.remove('visible');
+    }
+    function clearErrors() {
+      document.getElementById('authError').classList.remove('visible');
+      document.getElementById('authSuccess').classList.remove('visible');
+      document.querySelectorAll('.field-error').forEach(e => e.classList.remove('visible'));
+    }
+    function fieldErr(id, msg) {
+      const el = document.getElementById(id);
+      if (el) { el.textContent = msg; el.classList.add('visible'); }
+    }
+
+    /* ── TOGGLE PASSWORD VISIBILITY ── */
+    function togglePw(inputId, btn) {
+      const inp = document.getElementById(inputId);
+      const shown = inp.type === 'text';
+      inp.type = shown ? 'password' : 'text';
+      btn.textContent = shown ? 'show' : 'hide';
+    }
+
+    /* ── PASSWORD STRENGTH ── */
+    function checkStrength(pw) {
+      const meter = document.getElementById('strengthMeter');
+      const fill  = document.getElementById('strengthFill');
+      const label = document.getElementById('strengthLabel');
+      if (!pw) { meter.classList.remove('visible'); return; }
+      meter.classList.add('visible');
+      let score = 0;
+      if (pw.length >= 8)  score++;
+      if (pw.length >= 12) score++;
+      if (/[A-Z]/.test(pw)) score++;
+      if (/[0-9]/.test(pw)) score++;
+      if (/[^A-Za-z0-9]/.test(pw)) score++;
+      const levels = [
+        { w: '20%', color: '#c4603a', text: 'Weak' },
+        { w: '40%', color: '#b08a3e', text: 'Fair' },
+        { w: '60%', color: '#b08a3e', text: 'Good' },
+        { w: '80%', color: '#2e6e6a', text: 'Strong' },
+        { w: '100%', color: '#2e6e6a', text: 'Very strong' },
+      ];
+      const lvl = levels[Math.min(score - 1, 4)] || levels[0];
+      fill.style.width = lvl.w;
+      fill.style.background = lvl.color;
+      label.textContent = lvl.text;
+      label.style.color = lvl.color;
+    }
+
+    /* ── ROLE SELECT ── */
+    function selectRole(el) {
+      document.querySelectorAll('.role-option').forEach(r => r.classList.remove('selected'));
+      el.classList.add('selected');
+    }
+
+    /* ── LOAD/SAVE USERS ── */
+    function getUsers() {
+      try { return JSON.parse(localStorage.getItem(USERS_KEY) || '[]'); } catch { return []; }
+    }
+    function saveUsers(users) {
+      localStorage.setItem(USERS_KEY, JSON.stringify(users));
+    }
+    function saveSession(user) {
+      localStorage.setItem(SESSION_KEY, JSON.stringify({ ...user, password: undefined }));
+    }
+
+    /* ── VALIDATE EMAIL ── */
+    function isEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
+
+    /* ── SIGN IN ── */
+    async function handleSignIn() {
+      clearErrors();
+      const email    = document.getElementById('siEmail').value.trim();
+      const password = document.getElementById('siPassword').value;
+      let ok = true;
+      if (!isEmail(email))  { fieldErr('siEmailErr', 'Please enter a valid email.'); ok = false; }
+      if (!password)        { fieldErr('siPasswordErr', 'Password is required.');    ok = false; }
+      if (!ok) return;
+
+      const btn = document.getElementById('btnSignIn');
+      btn.classList.add('loading'); btn.disabled = true;
+      await delay(600);
+
+      const users = getUsers();
+      const user  = users.find(u => u.email.toLowerCase() === email.toLowerCase());
+
+      if (!user || user.password !== hashSimple(password)) {
+        btn.classList.remove('loading'); btn.disabled = false;
+        showError('Incorrect email or password. Try the demo account below.');
+        return;
+      }
+
+      saveSession(user);
+      showSuccess('Signed in! Redirecting…');
+      await delay(700);
+      window.location.href = 'index.html';
+    }
+
+    /* ── DEMO LOGIN ── */
+    async function handleDemoLogin() {
+      const demoUser = {
+        name: 'Aria Singh',
+        email: 'aria@demo.peerscript',
+        role: 'student',
+        institution: 'Demo University',
+        initials: 'AS'
+      };
+      saveSession(demoUser);
+      showSuccess('Entering demo mode…');
+      await delay(600);
+      window.location.href = 'index.html';
+    }
+
+    /* ── SIGN UP ── */
+    async function handleSignUp() {
+      clearErrors();
+      const name     = document.getElementById('suName').value.trim();
+      const email    = document.getElementById('suEmail').value.trim();
+      const password = document.getElementById('suPassword').value;
+      const confirm  = document.getElementById('suConfirm').value;
+      const role     = document.querySelector('input[name="role"]:checked')?.value || 'student';
+      const inst     = document.getElementById('suInstitution').value.trim();
+      let ok = true;
+      if (!name)              { fieldErr('suNameErr',     'Name is required.');                   ok = false; }
+      if (!isEmail(email))    { fieldErr('suEmailErr',    'Please enter a valid email.');          ok = false; }
+      if (password.length < 8){ fieldErr('suPasswordErr', 'Password must be at least 8 chars.');  ok = false; }
+      if (password !== confirm){ fieldErr('suConfirmErr', 'Passwords do not match.');             ok = false; }
+      if (!ok) return;
+
+      const users = getUsers();
+      if (users.find(u => u.email.toLowerCase() === email.toLowerCase())) {
+        showError('An account with this email already exists. Try signing in.');
+        return;
+      }
+
+      const btn = document.getElementById('btnSignUp');
+      btn.classList.add('loading'); btn.disabled = true;
+      await delay(700);
+
+      const initials = name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+      const newUser  = { name, email, password: hashSimple(password), role, institution: inst, initials };
+      users.push(newUser);
+      saveUsers(users);
+      saveSession(newUser);
+
+      showSuccess('Account created! Redirecting…');
+      await delay(700);
+      window.location.href = 'index.html';
+    }
+
+    /* ── FORGOT PASSWORD ── */
+    function handleForgot() {
+      const email = document.getElementById('siEmail').value.trim();
+      if (!isEmail(email)) {
+        showError('Enter your email address above first, then click "Forgot password?"');
+        return;
+      }
+      showSuccess(`If an account exists for ${email}, a reset link would be sent. (Demo: no email is actually sent.)`);
+    }
+
+    /* ── SIMPLE HASH (demo only — not secure for production) ── */
+    function hashSimple(str) {
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        hash = ((hash << 5) - hash) + str.charCodeAt(i);
+        hash |= 0;
+      }
+      return hash.toString(36);
+    }
+
+    function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    /* ── ON LOAD: redirect if already signed in ── */
+    (function() {
+      const session = localStorage.getItem(SESSION_KEY);
+      if (session) {
+        try {
+          const user = JSON.parse(session);
+          if (user && user.name) window.location.href = 'index.html';
+        } catch {}
+      }
+    })();
+  </script>
+
+</body>
+</html>

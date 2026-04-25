@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PeerScript — Collaborative Review Platform</title>
+
+  <!--
+    ══════════════════════════════════════════════════════════
+    PeerScript — Collaborative Review Platform
+    FILE: index.html
+
+    PURPOSE:
+      This file is the skeleton of the page. It defines the
+      visible structure (HTML elements) but contains NO styles
+      and NO logic — those live in separate files:
+        • style.css  — all visual styling (colours, layout, fonts)
+        • script.js  — all interactivity and data handling
+
+    PAGE STRUCTURE:
+      1. <head>   — metadata, Google Fonts, link to style.css
+      2. <body>
+           ├── .persist-banner  — "Data saved" notification bar
+           ├── <header>         — logo, AI badge, user avatar
+           ├── .app             — main three-column shell
+           │     ├── <aside .sidebar>  — document list (left)
+           │     └── #mainArea         — document + comments (centre+right)
+           ├── #reviseModal     — fullscreen overlay for editing a revision
+           └── #uploadModal     — fullscreen overlay for uploading a document
+      3. <script src="script.js">
+    ══════════════════════════════════════════════════════════
+  -->
+
+  <!-- Google Fonts: three typefaces used throughout the UI -->
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- All CSS rules are in this separate file -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+  <!-- ── PERSIST BANNER ─────────────────────────────────────────────
+       Green bar shown briefly at the top after data is auto-saved.
+       Hidden by default; script.js shows/hides it via JavaScript.
+  ──────────────────────────────────────────────────────────────── -->
+  <div class="persist-banner" id="persistBanner" style="display:none">
+    ✓ Data saved to browser storage — your documents and comments persist across sessions
+  </div>
+
+
+  <!-- ── HEADER ──────────────────────────────────────────────────────
+       Sticky navigation bar at the top. Contains:
+         • Logo ("PeerScript")
+         • AI Reviewer Active badge (shows AI is connected)
+         • Student role badge
+         • User avatar ("AS" = Aria Singh, the demo user)
+  ──────────────────────────────────────────────────────────────── -->
+  <header>
+    <div class="logo">Peer<span>Script</span></div>
+    <div class="header-right">
+      <div class="ai-badge">
+        <div class="ai-dot"></div> AI Reviewer Active
+      </div>
+      <div class="role-badge" id="roleBadge">Student</div>
+      <div class="avatar" id="userAvatar" title="Sign out" onclick="signOut()" style="cursor:pointer">AS</div>
+    </div>
+  </header>
+
+
+  <!-- ── APP SHELL ────────────────────────────────────────────────────
+       Three-column flexbox layout:
+         column 1: <aside class="sidebar"> — document list (280px fixed)
+         column 2: doc area (flexible width, scrollable)
+         column 3: comment panel (320px fixed) — rendered by script.js
+  ──────────────────────────────────────────────────────────────── -->
+  <div class="app">
+
+    <!-- LEFT SIDEBAR — document list -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h2>Documents</h2>
+        <!-- Clicking this button calls openUploadModal() in script.js -->
+        <button class="btn-upload" onclick="openUploadModal()">＋ Upload</button>
+      </div>
+
+      <!-- script.js fills this <div> with clickable document rows -->
+      <div class="doc-list" id="docList"></div>
+    </aside>
+
+    <!-- MAIN AREA — script.js replaces this entire div each time the
+         user picks a document. It injects:
+           • The document reading pane  (left of this section)
+           • The comment panel          (right of this section)
+         Initially shows an empty-state message. -->
+    <div class="main" id="mainArea">
+      <div class="empty-state">
+        <div class="icon">📄</div>
+        <h3>Select a document</h3>
+        <p>Choose a document from the sidebar to read, comment, or revise it.</p>
+      </div>
+    </div>
+
+  </div><!-- end .app -->
+
+
+  <!-- ── REVISE MODAL ─────────────────────────────────────────────────
+       Full-screen overlay that appears when the user clicks "✏ Revise".
+       Lets the user:
+         1. See a warning about any unresolved comments
+         2. Request AI-suggested revisions (fills the AI suggestion box)
+         3. Edit the document content in a big textarea
+         4. Add a note describing the changes
+         5. Save a new version, or cancel
+       Controlled by openRevise() / closeRevise() / saveRevision() in script.js.
+  ──────────────────────────────────────────────────────────────── -->
+  <div class="modal-overlay" id="reviseModal" style="display:none">
+    <div class="modal">
+
+      <div class="modal-header">
+        <h2>✏ Revise Document</h2>
+        <button class="btn-close" onclick="closeRevise()">×</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Warning bar (shown if there are open comments) -->
+        <div class="open-comments-banner" id="reviseCommentBanner"></div>
+
+        <!-- AI suggestion box — hidden until getAISuggestion() runs -->
+        <div class="ai-suggestion-box" id="aiSuggestionBox">
+          <div class="ai-suggestion-header">✦ AI Revision Suggestions</div>
+          <div class="ai-suggestion-text" id="aiSuggestionText"></div>
+          <!-- "Apply" copies AI text into the textarea below -->
+          <button class="ai-apply-btn" onclick="applyAISuggestion()">↓ Apply Suggested Revision</button>
+        </div>
+
+        <!-- Main editing area — pre-filled with [Section]\nText blocks -->
+        <label class="form-label">Document Content</label>
+        <textarea class="revision-textarea" id="reviseContent" rows="18"></textarea>
+
+        <!-- Short note describing what changed in this revision -->
+        <label class="form-label">Revision Note</label>
+        <input class="form-input" id="reviseNote" placeholder="Briefly describe what you changed…" />
+      </div>
+
+      <div class="modal-footer">
+        <!-- AI suggest button (left-aligned via margin-right:auto in CSS) -->
+        <button class="btn-ai-suggest" id="btnAISuggest" onclick="getAISuggestion()">
+          ✦ AI Suggest Revisions
+        </button>
+        <button class="btn-secondary" onclick="closeRevise()">Cancel</button>
+        <button class="btn-primary"   onclick="saveRevision()">💾 Save Revision</button>
+      </div>
+
+    </div>
+  </div><!-- end #reviseModal -->
+
+
+  <!-- ── UPLOAD MODAL ─────────────────────────────────────────────────
+       Full-screen overlay for adding a new document to PeerScript.
+       The user can:
+         • Drag & drop OR click to browse for a .txt / .md file
+         • Manually type/paste the document content
+         • Set a title and author name
+         • Submit to create a new document in the sidebar
+       Controlled by openUploadModal() / closeUploadModal() / submitUpload().
+  ──────────────────────────────────────────────────────────────── -->
+  <div class="modal-overlay" id="uploadModal" style="display:none">
+    <div class="modal" style="max-width:520px">
+
+      <div class="modal-header">
+        <h2>Upload Document</h2>
+        <button class="btn-close" onclick="closeUploadModal()">×</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Drag-and-drop zone — also clickable to trigger file input -->
+        <div class="upload-zone" id="uploadZone"
+             onclick="document.getElementById('fileInput').click()">
+          <div class="upload-icon">📂</div>
+          <p>Drag &amp; drop or <strong>click to browse</strong></p>
+          <p style="margin-top:6px; font-size:0.78rem">Supports .txt, .md, .docx (simulated)</p>
+        </div>
+
+        <!-- Hidden native file picker — triggered by the upload zone click -->
+        <input type="file" id="fileInput" style="display:none"
+               accept=".txt,.md,.docx" onchange="handleFileSelect(event)" />
+
+        <label class="form-label">Document Title</label>
+        <input class="form-input" id="uploadTitle" placeholder="Enter a title…" />
+
+        <label class="form-label">Your Name</label>
+        <input class="form-input" id="uploadAuthor" placeholder="Author name…" />
+
+        <label class="form-label">Paste or Type Content</label>
+        <textarea class="revision-textarea" id="uploadContent"
+                  style="min-height:180px"
+                  placeholder="Paste your essay or report text here…"></textarea>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="closeUploadModal()">Cancel</button>
+        <button class="btn-primary"   onclick="submitUpload()">📤 Submit for Review</button>
+      </div>
+
+    </div>
+  </div><!-- end #uploadModal -->
+
+
+  <!-- Session guard + logout -->
+  <script>
+    const SESSION_KEY = 'peerscript_session_v1';
+    const session = localStorage.getItem(SESSION_KEY);
+    let currentUser = null;
+    try { currentUser = session ? JSON.parse(session) : null; } catch {}
+
+    if (!currentUser || !currentUser.name) {
+      window.location.href = 'login.html';
+    } else {
+      // Populate header with real user info
+      document.getElementById('userAvatar').textContent =
+        currentUser.initials || currentUser.name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+      document.getElementById('userAvatar').title = currentUser.name + ' — click to sign out';
+      document.getElementById('roleBadge').textContent =
+        (currentUser.role || 'student').charAt(0).toUpperCase() + (currentUser.role || 'student').slice(1);
+    }
+
+    function signOut() {
+      if (confirm('Sign out of PeerScript?')) {
+        localStorage.removeItem(SESSION_KEY);
+        window.location.href = 'login.html';
+      }
+    }
+  </script>
+
+  <!-- All JavaScript logic lives in this external file -->
+  <script src="script.js"></script>
+
+</body>
+</html>
